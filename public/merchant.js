@@ -8,7 +8,7 @@ let ST0=null,timer=0;
 const tok=()=>localStorage.getItem('mt');
 function toast(m,e){const t=document.createElement('div');t.textContent=m;if(e)t.className='e';$('#toast').append(t);setTimeout(()=>t.remove(),3500)}
 const ERR={bad_credentials:'رقم الهاتف أو كلمة المرور غير صحيحة',forbidden:'غير مسموح',not_found:'العنصر غير موجود',invalid_input:'تحقق من البيانات المدخلة',transition_not_allowed:'لا يمكن تنفيذ هذا الإجراء على حالة الطلب الحالية',invalid_image:'ملف الصورة غير صالح',too_large:'الصورة كبيرة جداً',conflict_or_invalid:'تعذر الحفظ: قيمة مكررة أو بيانات مرتبطة',no_zones:'اختر منطقة واحدة على الأقل',invalid_date:'تاريخ غير صالح'};
-async function api(p,m='GET',b,raw){const r=await fetch('/api'+p,{method:m,headers:{'content-type':'application/json',authorization:'Bearer '+(tok()||'')},body:b?JSON.stringify(b):undefined});
+async function api(p,m='GET',b,raw){const r=await fetch('/api'+p,{cache:'no-store',method:m,headers:{'content-type':'application/json',authorization:'Bearer '+(tok()||'')},body:b?JSON.stringify(b):undefined});
 if(r.status===401&&p!=='/auth/login'){localStorage.removeItem('mt');login();throw new Error('انتهت الجلسة، سجّل الدخول من جديد')}
 if(raw&&r.ok)return r;const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(ERR[d.error]||d.error||'حدث خطأ');return d}
 const run=async f=>{try{await f()}catch(e){toast(e.message,1)}};
