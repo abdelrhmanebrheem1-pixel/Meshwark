@@ -27,6 +27,18 @@ const url=new URL(r.url),p=url.pathname,m=r.method,db=env.DB;
 try{
 if(!p.startsWith('/api/'))return json({error:'not_found'},404);
 const body=m==='GET'?{}:await r.json().catch(()=>({})) as any;
+if(p==='/api/admin/login'&&m==='POST'){
+const supplied=String(body.password||''),configured=String(env.ADMIN_PASSWORD||'');
+if(!configured||supplied.length<1||supplied!==configured)return json({error:'bad_credentials'},401);
+let root=await db.prepare("SELECT id,role,store_id,active FROM users WHERE role='admin' AND permissions IS NULL ORDER BY created_at LIMIT 1").first<any>();
+if(!root){
+const id=crypto.randomUUID(),phone='admin-'+id;
+await db.prepare("INSERT INTO users(id,role,name,phone,password_hash,active) VALUES(?,'admin','مدير مشوارك',?,?,1)").bind(id,phone,await hash(configured)).run();
+root={id,role:'admin',store_id:null,active:1};
+}
+if(!root.active)return json({error:'account_disabled'},403);
+return json({token:await sign(env,{id:root.id,role:'admin',store_id:null}),role:'admin'});
+}
 if(p==='/api/setup'&&m==='POST'){if(r.headers.get('x-setup-key')!==env.SETUP_KEY)return json({error:'forbidden'},403);
 const ex=await db.prepare("SELECT 1 FROM users WHERE role='admin'").first();if(ex)return json({error:'already_setup'},409);
 await db.prepare("INSERT INTO users(id,role,name,phone,password_hash) VALUES(?,?,?,?,?)").bind(crypto.randomUUID(),'admin','المدير',body.phone,await hash(env.ADMIN_PASSWORD)).run();return json({ok:true});}
