@@ -20,8 +20,29 @@ document.body.innerHTML=`<div class="app" id="app"><aside><div class="brand"><im
 $('#tg').onclick=()=>{const a=$('#app');innerWidth<800?a.classList.toggle('op'):a.classList.toggle('col')};$('#lo').onclick=e=>{e.preventDefault();localStorage.removeItem('t');login()};route()}
 const LK={};
 async function lookup(k){if(!LK[k]){LK[k]={};for(const x of await api('/admin/'+k))LK[k][x.id]=x.name}return LK[k]}
-async function uploadImage(file){if(!file)return null;if(!file.type.startsWith('image/'))throw new Error('اختار صورة من ألبوم الصور');let bmp;try{bmp=await createImageBitmap(file)}catch{throw new Error('تعذر قراءة الصورة. جرّب حفظها بصيغة JPG أو PNG أولاً')}
-const maxW=1920,maxH=1200,scale=Math.min(1,maxW/bmp.width,maxH/bmp.height),c=document.createElement('canvas');c.width=Math.max(1,Math.round(bmp.width*scale));c.height=Math.max(1,Math.round(bmp.height*scale));const ctx=c.getContext('2d',{alpha:false});ctx.fillStyle='#ff5a00';ctx.fillRect(0,0,c.width,c.height);ctx.drawImage(bmp,0,0,c.width,c.height);bmp.close?.();let quality=.82,blob=await new Promise(ok=>c.toBlob(ok,'image/webp',quality));while(blob&&blob.size>700*1024&&quality>.52){quality-=.08;blob=await new Promise(ok=>c.toBlob(ok,'image/webp',quality))}if(!blob||blob.size>950*1024)throw new Error('الصورة كبيرة جدًا حتى بعد الضغط. جرّب صورة أصغر قليلاً');const data=await new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=no;r.readAsDataURL(blob)});const out=await api('/upload','POST',{data});return out.url}
+async function uploadImage(file){
+if(!file)return null;
+if(!file.type.startsWith('image/'))throw new Error('اختار صورة من ألبوم الصور');
+let bmp;try{bmp=await createImageBitmap(file)}catch{throw new Error('تعذر قراءة الصورة. جرّب حفظها بصيغة JPG أو PNG')}
+const maxBytes=520*1024;
+let scale=Math.min(1,1600/bmp.width,1100/bmp.height),blob=null,mime='image/webp';
+for(let pass=0;pass<7;pass++){
+ const c=document.createElement('canvas');c.width=Math.max(1,Math.round(bmp.width*scale));c.height=Math.max(1,Math.round(bmp.height*scale));
+ const ctx=c.getContext('2d',{alpha:false});ctx.fillStyle='#ff5a00';ctx.fillRect(0,0,c.width,c.height);ctx.drawImage(bmp,0,0,c.width,c.height);
+ for(const q of [.78,.68,.58,.48,.38]){
+  blob=await new Promise(ok=>c.toBlob(ok,'image/webp',q));
+  if(blob&&blob.type==='image/webp'&&blob.size<=maxBytes){mime='image/webp';break}
+ }
+ if(blob&&blob.type==='image/webp'&&blob.size<=maxBytes)break;
+ blob=await new Promise(ok=>c.toBlob(ok,'image/jpeg',.68));
+ if(blob&&blob.size<=maxBytes){mime='image/jpeg';break}
+ scale*=.78;
+}
+bmp.close?.();
+if(!blob||blob.size>maxBytes)throw new Error('تعذر ضغط الصورة تلقائيًا. جرّب اختيار صورة أخرى');
+const data=await new Promise((ok,no)=>{const fr=new FileReader();fr.onload=()=>ok(fr.result);fr.onerror=no;fr.readAsDataURL(blob)});
+const out=await api('/upload','POST',{data});return out.url
+}
 const RES={
 stores:{t:'المحلات',f:[['name','الاسم'],['category_id','القسم','sel:categories'],['phone','الهاتف'],['address','العنوان'],['description','الوصف','area'],['logo_url','شعار المحل','img'],['cover_url','صورة الغلاف','img'],['commission_pct','العمولة %','num'],['hours','ساعات العمل'],['open','مفتوح','chk'],['active','مفعّل','chk']],c:['name','category_id','phone','commission_pct','open','active']},
 products:{t:'المنتجات',f:[['name','الاسم'],['store_id','المحل','sel:stores'],['price','السعر','num'],['sale_price','سعر الخصم','num'],['image_url','الصورة','img'],['sort','الترتيب','num'],['description','الوصف','area'],['available','متوفر','chk'],['featured','مميز','chk'],['stock','المخزون (اتركه فارغاً لمخزون غير محدود)','num'],['section','القسم داخل المحل']],c:['name','store_id','price','sale_price','stock','available','featured']},
