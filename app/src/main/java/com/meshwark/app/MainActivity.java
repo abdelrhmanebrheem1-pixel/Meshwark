@@ -16,6 +16,7 @@ import android.widget.Toast;
 public class MainActivity extends Activity {
     private static final int FILE_CHOOSER_REQUEST = 4107;
     private static final String HOME_URL = "https://meshwark.mafiareal6.workers.dev/shop.html";
+    private static final String PRIVACY_HOST = "meshwark-privacy.mafiareal6.workers.dev";
     private WebView webView;
     private ValueCallback<Uri[]> fileCallback;
 
@@ -35,10 +36,15 @@ public class MainActivity extends Activity {
             @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 Uri uri = request.getUrl();
                 String host = uri.getHost() == null ? "" : uri.getHost();
-                if (host.equals("meshwark.mafiareal6.workers.dev")) return false;
+                if (host.equals("meshwark.mafiareal6.workers.dev") || host.equals(PRIVACY_HOST)) return false;
                 try { startActivity(new Intent(Intent.ACTION_VIEW, uri)); }
                 catch (ActivityNotFoundException ignored) { }
                 return true;
+            }
+            @Override public void onPageFinished(WebView view, String url) {
+                super.onPageFinished(view, url);
+                String script = "(function(){if(document.getElementById('mesh-privacy-link'))return;var a=document.createElement('a');a.id='mesh-privacy-link';a.href='https://meshwark-privacy.mafiareal6.workers.dev/privacy.html';a.textContent='سياسة الخصوصية';a.setAttribute('aria-label','سياسة الخصوصية');a.style.cssText='position:fixed;right:10px;bottom:calc(env(safe-area-inset-bottom) + 82px);z-index:2147483647;background:#fff;color:#d94c00;border:1px solid #f3c6ad;border-radius:20px;padding:7px 12px;font:600 12px system-ui;box-shadow:0 2px 10px #0002;text-decoration:none;';document.body.appendChild(a);})();";
+                view.evaluateJavascript(script, null);
             }
         });
         webView.setWebChromeClient(new WebChromeClient() {
