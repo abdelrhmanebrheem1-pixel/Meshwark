@@ -74,7 +74,7 @@ const out:any[]=[];
 for(const[sid,ls]of byStore){const sub=ls.reduce((a,l)=>a+l.u*l.q,0);
 {const sv=await db.prepare('SELECT all_zones,name FROM stores WHERE id=?').bind(sid).first<any>();if(!sv.all_zones&&!await db.prepare('SELECT 1 FROM store_zones WHERE store_id=? AND zone_id=?').bind(sid,z.id).first())return json({error:'zone_not_served',storeId:sid,store:sv.name},400);}
 if(sub<z.min_order)return json({error:'below_min_order',min:z.min_order,storeId:sid},400);
-const ofr=await db.prepare("SELECT discount_pct,discount_amount FROM offers WHERE store_id=? AND active=1 AND (starts_at IS NULL OR starts_at<=datetime('now')) AND (ends_at IS NULL OR ends_at>=datetime('now'))").bind(sid).all<any>();
+const ofr=await db.prepare("SELECT discount_pct,discount_amount FROM offers WHERE (store_id=? OR store_id IS NULL) AND active=1 AND (starts_at IS NULL OR starts_at<=datetime('now')) AND (ends_at IS NULL OR ends_at>=datetime('now'))").bind(sid).all<any>();
 const od=Math.round(Math.min(sub,Math.max(0,...ofr.results.map(x=>x.discount_pct?sub*x.discount_pct/100:x.discount_amount||0)))*100)/100;
 const cs=gross?Math.round(cDisc*sub/gross*100)/100:0,net=sub-od,tot=Math.round((Math.max(0,net-cs)+z.fee)*100)/100;
 const oid=crypto.randomUUID(),num='MSH-'+Date.now().toString(36).toUpperCase()+Math.floor(Math.random()*90+10),com=Math.round(net*ls[0].p.commission_pct)/100;
