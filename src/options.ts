@@ -1,5 +1,5 @@
 import type {Env,U} from './index.ts';
-const json=(d:unknown,s=200)=>new Response(JSON.stringify(d),{status:s,headers:{'content-type':'application/json'}});
+const json=(d:unknown,s=200)=>new Response(JSON.stringify(d),{status:s,headers:{'content-type':'application/json','cache-control':'no-store, max-age=0'}});
 const r2=(n:number)=>Math.round(n*100)/100;
 export type Opt={group_name:string;name:string;price_delta:number};
 // التحقق من اختيارات المنتج وحساب السعر الإضافي (السيرفر فقط؛ لا يُقبل أي سعر من العميل)
