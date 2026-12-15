@@ -7,7 +7,7 @@ const NAV=[['home','الرئيسية','home'],['tasks','المهام','task'],['
 let timer=0,seen=null,unread=0,me=null;
 const tok=()=>localStorage.getItem('kt');
 function toast(m,t){if(m==='__stale')return;const d=document.createElement('div');d.textContent=m;if(t)d.className=t;$('#toast').append(d);setTimeout(()=>d.remove(),t==='n'?6000:3500)}
-async function api(p,m='GET',b,keep){const r=await fetch('/api'+p,{method:m,headers:{'content-type':'application/json',authorization:'Bearer '+(tok()||'')},body:b?JSON.stringify(b):undefined});
+async function api(p,m='GET',b,keep){const r=await fetch('/api'+p,{cache:'no-store',method:m,headers:{'content-type':'application/json',authorization:'Bearer '+(tok()||'')},body:b?JSON.stringify(b):undefined});
 if(r.status===401&&p!=='/auth/login'){localStorage.removeItem('kt');login();throw new Error('انتهت الجلسة')}const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(ERR[d.error]||d.error||'حدث خطأ');return d}
 const run=async f=>{try{await f()}catch(e){toast(e.message,'e')}};
 function modal(html){const o=document.createElement('div');o.className='ov';o.innerHTML=`<div class="md">${html}</div>`;o.onclick=e=>{if(e.target===o||e.target.dataset.x!==undefined)o.remove()};document.body.append(o);return o}
