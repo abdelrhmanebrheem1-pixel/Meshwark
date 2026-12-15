@@ -1,0 +1,11 @@
+ALTER TABLE products ADD COLUMN stock INTEGER;
+ALTER TABLE products ADD COLUMN section TEXT;
+ALTER TABLE stores ADD COLUMN all_zones INTEGER NOT NULL DEFAULT 1;
+CREATE TABLE store_zones(store_id TEXT NOT NULL REFERENCES stores(id) ON DELETE CASCADE,zone_id TEXT NOT NULL REFERENCES delivery_zones(id) ON DELETE CASCADE,PRIMARY KEY(store_id,zone_id));
+CREATE TABLE option_groups(id TEXT PRIMARY KEY,product_id TEXT NOT NULL REFERENCES products(id),name TEXT NOT NULL,required INTEGER NOT NULL DEFAULT 0,multiple INTEGER NOT NULL DEFAULT 0,max_select INTEGER,sort INTEGER DEFAULT 0);
+ALTER TABLE product_options ADD COLUMN group_id TEXT REFERENCES option_groups(id);
+ALTER TABLE product_options ADD COLUMN available INTEGER NOT NULL DEFAULT 1;
+ALTER TABLE product_options ADD COLUMN sort INTEGER DEFAULT 0;
+CREATE TABLE order_item_options(id TEXT PRIMARY KEY,order_item_id TEXT NOT NULL REFERENCES order_items(id),group_name TEXT,name TEXT NOT NULL,price_delta REAL NOT NULL);
+CREATE INDEX idx_oio_item ON order_item_options(order_item_id);
+CREATE INDEX idx_popt_group ON product_options(group_id);

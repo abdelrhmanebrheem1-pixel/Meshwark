@@ -1,0 +1,13 @@
+ALTER TABLE stores ADD COLUMN hours TEXT;
+CREATE TABLE couriers(user_id TEXT PRIMARY KEY REFERENCES users(id),vehicle TEXT,zone TEXT,status TEXT NOT NULL DEFAULT 'offline' CHECK(status IN('available','busy','offline')),photo_url TEXT);
+CREATE TABLE addresses(id TEXT PRIMARY KEY,user_id TEXT NOT NULL REFERENCES users(id),label TEXT,details TEXT NOT NULL,zone_id TEXT);
+CREATE TABLE product_options(id TEXT PRIMARY KEY,product_id TEXT NOT NULL REFERENCES products(id),name TEXT NOT NULL,price_delta REAL DEFAULT 0);
+CREATE TABLE offers(id TEXT PRIMARY KEY,store_id TEXT REFERENCES stores(id),title TEXT NOT NULL,discount_pct REAL,discount_amount REAL,starts_at TEXT,ends_at TEXT,active INTEGER DEFAULT 1);
+CREATE TABLE coupons(id TEXT PRIMARY KEY,code TEXT UNIQUE NOT NULL,discount_pct REAL,discount_amount REAL,min_order REAL DEFAULT 0,max_uses INTEGER,used INTEGER DEFAULT 0,expires_at TEXT,active INTEGER DEFAULT 1);
+CREATE TABLE reviews(id TEXT PRIMARY KEY,order_id TEXT UNIQUE,store_id TEXT,user_id TEXT,rating INTEGER CHECK(rating BETWEEN 1 AND 5),comment TEXT,created_at TEXT DEFAULT CURRENT_TIMESTAMP);
+CREATE TABLE banners(id TEXT PRIMARY KEY,title TEXT,image_url TEXT NOT NULL,link TEXT,sort INTEGER DEFAULT 0,active INTEGER DEFAULT 1);
+CREATE TABLE settings(key TEXT PRIMARY KEY,value TEXT);
+CREATE TABLE notifications(id TEXT PRIMARY KEY,user_id TEXT,title TEXT NOT NULL,body TEXT,read INTEGER DEFAULT 0,created_at TEXT DEFAULT CURRENT_TIMESTAMP);
+CREATE TABLE courier_earnings(id TEXT PRIMARY KEY,order_id TEXT UNIQUE,courier_id TEXT NOT NULL,amount REAL NOT NULL,paid INTEGER DEFAULT 0,created_at TEXT DEFAULT CURRENT_TIMESTAMP);
+CREATE TABLE merchant_settlements(id TEXT PRIMARY KEY,store_id TEXT NOT NULL,amount REAL NOT NULL,note TEXT,created_at TEXT DEFAULT CURRENT_TIMESTAMP);
+CREATE INDEX idx_notif_user ON notifications(user_id,read);CREATE INDEX idx_earn_courier ON courier_earnings(courier_id,paid);

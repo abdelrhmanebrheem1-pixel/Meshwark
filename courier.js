@@ -1,0 +1,72 @@
+const $=s=>document.querySelector(s),esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),fmt=n=>Number(n||0).toLocaleString('ar-EG',{maximumFractionDigits:2})+' ج.م';
+const ST={new:'جديد',accepted:'تم القبول',preparing:'قيد التجهيز',ready:'جاهز للاستلام',with_courier:'مع المندوب',on_way:'في الطريق',delivered:'تم التسليم',cancelled:'ملغي'};
+const ERR={bad_credentials:'رقم الهاتف أو كلمة المرور غير صحيحة',transition_not_allowed:'لا يمكن تنفيذ هذا الإجراء على حالة الطلب الحالية',not_found:'الطلب غير موجود أو غير مسند إليك',forbidden:'غير مسموح',reason_required:'اكتب سبب الرفض (3 أحرف على الأقل)',nothing_to_pay:'لا توجد مستحقات للصرف',pending_exists:'لديك طلب صرف قيد المراجعة بالفعل',invalid_input:'بيانات غير صحيحة'};
+const IC={home:'<path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 22V12h6v10"/>',task:'<path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>',hist:'<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>',usd:'<path d="M12 1v22M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>',bell:'<path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0"/>',phone:'<path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z"/>',map:'<path d="M21 10c0 7-9 13-9 13S3 17 3 10a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/>'};
+const ic=n=>`<svg viewBox="0 0 24 24">${IC[n]}</svg>`;
+const NAV=[['home','الرئيسية','home'],['tasks','المهام','task'],['history','السجل','hist'],['earnings','الأرباح','usd'],['notes','الإشعارات','bell']];
+let timer=0,seen=null,unread=0,me=null;
+const tok=()=>localStorage.getItem('kt');
+function toast(m,t){if(m==='__stale')return;const d=document.createElement('div');d.textContent=m;if(t)d.className=t;$('#toast').append(d);setTimeout(()=>d.remove(),t==='n'?6000:3500)}
+async function api(p,m='GET',b,keep){const r=await fetch('/api'+p,{method:m,headers:{'content-type':'application/json',authorization:'Bearer '+(tok()||'')},body:b?JSON.stringify(b):undefined});
+if(r.status===401&&p!=='/auth/login'){localStorage.removeItem('kt');login();throw new Error('انتهت الجلسة')}const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(ERR[d.error]||d.error||'حدث خطأ');return d}
+const run=async f=>{try{await f()}catch(e){toast(e.message,'e')}};
+function modal(html){const o=document.createElement('div');o.className='ov';o.innerHTML=`<div class="md">${html}</div>`;o.onclick=e=>{if(e.target===o||e.target.dataset.x!==undefined)o.remove()};document.body.append(o);return o}
+const tel=(n,l)=>n?`<a class="btn g s" href="tel:${esc(n)}">${ic('phone').replace('<svg','<svg style="width:16px;height:16px"')} ${l}</a>`:`<span class="btn g s" aria-disabled="true">لا يوجد رقم</span>`;
+const mapa=a=>a?`<a class="btn g s" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(a)}">${ic('map').replace('<svg','<svg style="width:16px;height:16px"')} افتح في الخرائط</a>`:'';
+const badge=(t)=>t.courier_response==='pending'&&!['with_courier','on_way','delivered','cancelled'].includes(t.status)?'<span class="bd o">بانتظار ردّك</span>':`<span class="bd ${t.status==='delivered'?'ok':t.status==='cancelled'?'no':t.status==='ready'?'y':'b'}">${ST[t.status]||esc(t.status)}</span>`;
+function login(){clearInterval(timer);document.body.innerHTML=`<div class="lg"><form id="f"><img src="/logo.jpg" alt="مشوارك"><h1 style="text-align:center;margin:0">تطبيق المندوب</h1><input name="phone" placeholder="رقم الهاتف" inputmode="numeric" required><input name="password" type="password" placeholder="كلمة المرور" required><button class="btn">دخول</button></form></div><div id="toast"></div>`;
+$('#f').onsubmit=e=>{e.preventDefault();run(async()=>{const d=await api('/auth/login','POST',Object.fromEntries(new FormData(e.target)));if(d.role!=='courier')throw new Error('هذا الحساب ليس حساب مندوب');localStorage.setItem('kt',d.token);start()})}}
+async function start(){me=await api('/courier/me');seen=null;
+document.body.innerHTML=`<header><img src="/logo.jpg" alt=""><b>${esc(me.name)}</b><label class="sw"><input type="checkbox" id="av" ${me.status!=='offline'?'checked':''}><span id="avl"></span></label><button id="bell" aria-label="الإشعارات">${ic('bell')}<i id="bc" hidden></i></button></header><main id="v"></main><nav id="nav"></nav><div id="toast"></div>`;
+const lab=s=>$('#avl').textContent=s==='available'?'متاح':s==='busy'?'مشغول':'غير متاح';lab(me.status);
+$('#av').onchange=e=>run(async()=>{const s=e.target.checked?'available':'offline';await api('/courier/status','PUT',{status:s});lab(s);toast(s==='available'?'أنت الآن متاح لاستقبال الطلبات':'أنت الآن غير متاح')}).catch(()=>{});
+$('#bell').onclick=()=>location.hash='#/notes';addEventListener('hashchange',route);route();await poll();timer=setInterval(()=>poll(true),12000)}
+async function poll(refresh){try{const n=await api('/notifications');const un=n.filter(x=>!x.read);unread=un.length;$('#bc').hidden=!unread;$('#bc').textContent=unread;
+if(seen===null)seen=new Set(n.map(x=>x.id));else{const fresh=n.filter(x=>!seen.has(x.id));fresh.forEach(x=>{seen.add(x.id);toast('🔔 '+x.title+(x.body?' — '+x.body:''),'n')});if(fresh.length&&refresh&&!document.querySelector('.ov')&&['','home','tasks','history','earnings'].includes(location.hash.slice(2)))route()}}catch{}}
+function route(){const k=location.hash.slice(2)||'home';$('#nav').innerHTML=NAV.map(n=>`<a href="#/${n[0]}" class="${k===n[0]?'on':''}">${ic(n[2])}${n[1]}</a>`).join('');scrollTo(0,0);
+run(()=>({home,tasks,history,earnings,notes}[k]||home)())}
+// ===== بطاقة المهمة =====
+function card(t,detail){const pre=['new','accepted','preparing','ready'].includes(t.status),pend=t.courier_response==='pending'&&pre;let a='';
+if(pend)a=`<button class="btn ok" data-a="accept">قبول المهمة</button><button class="btn r" data-a="reject">رفض</button>`;
+else if(t.status==='ready')a=`<button class="btn" data-a="with_courier">تم الاستلام من المتجر</button>`;
+else if(pre)a=`<button class="btn g" disabled>بانتظار جاهزية الطلب من المتجر (${ST[t.status]})</button>`;
+else if(t.status==='with_courier')a=`<button class="btn" data-a="on_way">في الطريق إلى العميل</button>`;
+else if(t.status==='on_way')a=`<button class="btn ok" data-a="delivered">تم التسليم وتحصيل المبلغ</button>`;
+if(pre&&!pend&&t.courier_response==='accepted')a+=`<button class="btn r s" data-a="reject">رفض</button>`;
+return `<div class="card ${pend?'new':''}" data-id="${esc(t.id)}"><div class="row"><b>طلب ${esc(t.number)}</b>${badge(t)}</div>
+<div class="row"><span>🏪 <b>${esc(t.store_name)}</b><br><span class="mut">${esc(t.store_address||'عنوان المتجر غير مسجل')}</span></span></div><div class="acts" style="margin:0 0 8px">${tel(t.store_phone,'اتصل بالمتجر')}${mapa(t.store_address)}</div>
+<div class="row"><span>👤 <b>${esc(t.customer_name||'العميل')}</b><br><span class="mut">${esc(t.customer_address||'—')}</span>${t.notes?`<br><span class="mut">📝 ${esc(t.notes)}</span>`:''}</span></div><div class="acts" style="margin:0 0 4px">${tel(t.customer_phone,'اتصل بالعميل')}${mapa(t.customer_address)}</div>
+<div class="collect"><span>المبلغ المطلوب تحصيله (نقداً)</span><span>${fmt(t.total)}</span></div><div class="row mut"><span>ربحك من الطلب</span><span>${fmt(t.delivery_fee)}</span></div>
+<div class="acts">${a}<button class="btn g" data-a="detail">التفاصيل</button></div></div>`}
+function bind(list,reload){document.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{const id=b.closest('[data-id]').dataset.id,t=list.find(x=>x.id===id),a=b.dataset.a;
+if(a==='detail')return run(()=>detail(id));
+if(a==='reject')return rejectDlg(t,reload);
+if(a==='delivered'&&!confirm(`تأكيد تسليم الطلب ${t.number} وتحصيل ${fmt(t.total)} من العميل؟`))return;
+run(async()=>{b.disabled=true;if(a==='accept')await api(`/courier/tasks/${id}/accept`,'POST');else await api(`/orders/${id}/status`,'POST',{status:a});toast(a==='accept'?'تم قبول المهمة':a==='delivered'?'تم تسجيل التسليم 🎉':'تم تحديث حالة الطلب');await reload()}).catch(()=>{}).finally(()=>b.disabled=false)})}
+function rejectDlg(t,reload){const m=modal(`<h1>رفض الطلب ${esc(t.number)}</h1><p class="mut">سيعود الطلب إلى الإدارة لإسناده لمندوب آخر. اذكر السبب:</p><textarea id="rr" placeholder="سبب الرفض"></textarea><div class="acts"><button class="btn r" id="go">تأكيد الرفض</button><button class="btn g" data-x>تراجع</button></div>`);
+m.querySelector('#go').onclick=()=>run(async()=>{await api(`/courier/tasks/${t.id}/reject`,'POST',{reason:m.querySelector('#rr').value});m.remove();toast('تم رفض المهمة');await reload()})}
+async function detail(id){const o=await api('/orders/'+id);
+modal(`<div class="row"><h1 style="margin:0">طلب ${esc(o.number)}</h1><button class="btn g s" data-x>إغلاق</button></div><p>${badge(o)}</p>
+<div class="card">🏪 <b>${esc(o.store_name)}</b><br><span class="mut">${esc(o.store_address||'')}</span><div class="acts">${tel(o.store_phone,'اتصل')}${mapa(o.store_address)}</div></div>
+<div class="card">👤 <b>${esc(o.customer_name||'')}</b><br>${esc(o.address||'')}<br><span class="mut">📝 ${esc(o.notes||'لا توجد ملاحظات')}</span><div class="acts">${tel(o.phone,'اتصل')}${mapa(o.address)}</div></div>
+<h2>المنتجات</h2>${o.items.map(i=>`<div class="row"><span>${esc(i.name)} × ${i.qty}${i.options.length?`<br><span class="mut">${i.options.map(x=>esc(x.name)).join('، ')}</span>`:''}</span><span>${fmt(i.unit_price*i.qty)}</span></div>`).join('')}
+<div class="row"><span>المنتجات</span><span>${fmt(o.subtotal)}</span></div><div class="row"><span>التوصيل</span><span>${fmt(o.delivery_fee)}</span></div><div class="row t"><span>المطلوب تحصيله</span><span>${fmt(o.total)}</span></div><div class="row mut"><span>ربحك من الطلب</span><span>${fmt(o.delivery_fee)}</span></div>
+<h2>سجل الحالات</h2>${o.history.map(h=>`<div class="mut">${ST[h.status]||esc(h.status)} — ${esc(h.at)}</div>`).join('')}`)}
+// ===== الصفحات =====
+const stat=(l,v,h)=>`<div class="st ${h?'hl':''}"><small>${l}</small><b>${v}</b></div>`;
+async function home(){const[s,t]=await Promise.all([api('/courier/summary'),api('/courier/tasks')]);const nw=t.filter(x=>x.courier_response==='pending'&&['new','accepted','preparing','ready'].includes(x.status));
+$('#v').innerHTML=`<h1>أهلاً ${esc(me.name)} 👋</h1><div class="grid">${stat('مهام نشطة',s.active,s.active)+stat('بانتظار قبولك',s.pending,s.pending)+stat('توصيلات اليوم',s.today_n)+stat('أرباح اليوم',fmt(s.today))+stat('أرباح الشهر',fmt(s.month))+stat('مستحقاتك',fmt(s.unpaid),1)}</div>
+${s.pendingRequest?`<div class="card">طلب صرف بقيمة <b>${fmt(s.pendingRequest.amount)}</b> قيد المراجعة من الإدارة.</div>`:''}<h2>${nw.length?'مهامك (الجديدة بانتظار ردّك أولاً)':'المهام الحالية'}</h2>${[...nw,...t.filter(x=>!nw.includes(x))].slice(0,6).map(x=>card(x)).join('')||'<div class="card empty">لا توجد مهام حالياً. تأكد أنك «متاح» ليسندك المسؤول طلبات جديدة.</div>'}${t.length>6?'<a class="btn g w" href="#/tasks">عرض كل المهام</a>':''}`;bind(t,home)}
+async function tasks(){const t=await api('/courier/tasks');$('#v').innerHTML=`<h1>المهام الحالية</h1>${t.map(x=>card(x)).join('')||'<div class="card empty">لا توجد مهام نشطة</div>'}`;bind(t,tasks)}
+async function history(){const t=await api('/courier/tasks?scope=history');$('#v').innerHTML=`<h1>سجل الطلبات</h1>${t.map(x=>`<div class="card" data-id="${esc(x.id)}"><div class="row"><b>${esc(x.number)}</b>${badge(x)}</div><div class="mut">${esc(x.store_name)} ← ${esc(x.customer_name||'')} — ${esc(x.created_at)}</div><div class="row"><span>المبلغ ${fmt(x.total)}</span><span>${x.status==='delivered'?'ربحك '+fmt(x.delivery_fee):''}</span></div><button class="btn g s" data-a="detail">مراجعة التفاصيل</button></div>`).join('')||'<div class="card empty">لا توجد طلبات سابقة</div>'}`;bind(t,history)}
+async function earnings(){const[s,e,p]=await Promise.all([api('/courier/summary'),api('/courier/earnings'),api('/courier/payments')]);
+$('#v').innerHTML=`<h1>الأرباح والمستحقات</h1><div class="grid">${stat('أرباح اليوم ('+s.today_n+' توصيلة)',fmt(s.today))+stat('أرباح الشهر ('+s.month_n+')',fmt(s.month))+stat('إجمالي الأرباح ('+s.total_n+')',fmt(s.total))+stat('مستحقاتك الحالية',fmt(s.unpaid),1)+stat('ما تم صرفه',fmt(s.paid))}</div>
+<div class="card mut">ربحك من كل توصيلة = رسوم التوصيل للطلب، ولا توجد عمولة تُخصم منك حالياً. المستحق = الأرباح التي لم تُصرف بعد.</div>
+<button class="btn w" id="rq" ${s.unpaid>0&&!s.pendingRequest?'':'disabled'}>${s.pendingRequest?'طلب الصرف قيد المراجعة':s.unpaid>0?'اطلب صرف '+fmt(s.unpaid):'لا توجد مستحقات للصرف'}</button>
+<h2>طلبات الصرف</h2>${p.requests.map(r=>`<div class="card"><div class="row"><b>${fmt(r.amount)}</b><span class="bd ${r.status==='approved'?'ok':r.status==='rejected'?'no':'y'}">${r.status==='approved'?'تم الصرف':r.status==='rejected'?'مرفوض':'قيد المراجعة'}</span></div><div class="mut">${esc(r.created_at)}${r.note?' — '+esc(r.note):''}</div></div>`).join('')||'<div class="card empty">لا توجد طلبات صرف</div>'}
+<h2>سجل المدفوعات والتسويات</h2>${p.batches.map(b=>`<div class="card row"><span>${esc(b.paid_at)}<br><span class="mut">${b.orders} طلب</span></span><b>${fmt(b.amount)}</b></div>`).join('')||'<div class="card empty">لم تُصرف أي مستحقات بعد</div>'}
+<h2>أرباح كل طلب</h2>${e.list.map(x=>`<div class="card row"><span>${esc(x.number)}<br><span class="mut">${esc(x.created_at)}</span></span><span><b>${fmt(x.amount)}</b> <span class="bd ${x.paid?'ok':'y'}">${x.paid?'مصروف':'مستحق'}</span></span></div>`).join('')||'<div class="card empty">لا توجد أرباح بعد</div>'}`;
+$('#rq').onclick=()=>{if(confirm('إرسال طلب صرف المستحقات الحالية للإدارة؟'))run(async()=>{await api('/courier/payout-requests','POST');toast('تم إرسال طلب الصرف');await earnings()})}}
+async function notes(){const n=await api('/notifications');$('#v').innerHTML=`<div class="row"><h1>الإشعارات</h1><button class="btn g s" id="mr" ${unread?'':'disabled'}>تعليم الكل كمقروء</button></div>${n.map(x=>`<div class="card" style="${x.read?'':'border-color:var(--o);background:var(--o2)'}"><b>${esc(x.title)}</b><div>${esc(x.body||'')}</div><div class="mut">${esc(x.created_at)}</div></div>`).join('')||'<div class="card empty">لا توجد إشعارات</div>'}`;
+$('#mr').onclick=()=>run(async()=>{await api('/notifications/read','POST');await poll();await notes()})}
+tok()?start().catch(()=>{}):login();

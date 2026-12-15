@@ -1,0 +1,10 @@
+CREATE TABLE users(id TEXT PRIMARY KEY,role TEXT NOT NULL CHECK(role IN('admin','merchant','courier','customer')),name TEXT NOT NULL,phone TEXT NOT NULL UNIQUE,password_hash TEXT NOT NULL,store_id TEXT,active INTEGER NOT NULL DEFAULT 1,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP);
+CREATE TABLE categories(id TEXT PRIMARY KEY,name TEXT NOT NULL,image_url TEXT,sort INTEGER DEFAULT 0,visible INTEGER DEFAULT 1);
+CREATE TABLE stores(id TEXT PRIMARY KEY,category_id TEXT REFERENCES categories(id),name TEXT NOT NULL,description TEXT,logo_url TEXT,cover_url TEXT,phone TEXT,address TEXT,commission_pct REAL NOT NULL DEFAULT 10,open INTEGER DEFAULT 1,active INTEGER DEFAULT 1);
+CREATE TABLE products(id TEXT PRIMARY KEY,store_id TEXT NOT NULL REFERENCES stores(id),name TEXT NOT NULL,description TEXT,image_url TEXT,price REAL NOT NULL,sale_price REAL,available INTEGER DEFAULT 1,featured INTEGER DEFAULT 0,sort INTEGER DEFAULT 0);
+CREATE TABLE delivery_zones(id TEXT PRIMARY KEY,name TEXT NOT NULL,city TEXT,fee REAL NOT NULL,min_order REAL DEFAULT 0,active INTEGER DEFAULT 1);
+CREATE TABLE checkouts(id TEXT PRIMARY KEY,customer_name TEXT,phone TEXT,address TEXT,notes TEXT,created_at TEXT DEFAULT CURRENT_TIMESTAMP);
+CREATE TABLE orders(id TEXT PRIMARY KEY,number TEXT UNIQUE NOT NULL,checkout_id TEXT REFERENCES checkouts(id),store_id TEXT NOT NULL REFERENCES stores(id),status TEXT NOT NULL DEFAULT 'new',subtotal REAL NOT NULL,delivery_fee REAL NOT NULL,total REAL NOT NULL,commission REAL NOT NULL,courier_id TEXT REFERENCES users(id),created_at TEXT DEFAULT CURRENT_TIMESTAMP);
+CREATE TABLE order_items(id TEXT PRIMARY KEY,order_id TEXT NOT NULL REFERENCES orders(id),product_id TEXT,name TEXT NOT NULL,unit_price REAL NOT NULL,qty INTEGER NOT NULL);
+CREATE TABLE order_status_history(id INTEGER PRIMARY KEY AUTOINCREMENT,order_id TEXT NOT NULL REFERENCES orders(id),status TEXT NOT NULL,by_user TEXT,at TEXT DEFAULT CURRENT_TIMESTAMP);
+CREATE INDEX idx_orders_store ON orders(store_id,status);CREATE INDEX idx_orders_courier ON orders(courier_id);CREATE INDEX idx_products_store ON products(store_id);
