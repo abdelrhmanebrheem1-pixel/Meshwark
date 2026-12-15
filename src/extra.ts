@@ -1,8 +1,8 @@
 import type {Env,U} from './index.ts';
 import {itemsWithOptions,groupsOf,manage} from './options.ts';
-const json=(d:unknown,s=200)=>new Response(JSON.stringify(d),{status:s,headers:{'content-type':'application/json'}});
+const json=(d:unknown,s=200)=>new Response(JSON.stringify(d),{status:s,headers:{'content-type':'application/json','cache-control':'no-store, max-age=0'}});
 const MAGIC:Record<string,number[]>={'image/jpeg':[0xff,0xd8,0xff],'image/png':[0x89,0x50,0x4e,0x47],'image/webp':[0x52,0x49,0x46,0x46]};
-const PUBSET=['app_name','phone','whatsapp','address','default_fee','privacy','terms','hero_image_url','hero_title','hero_subtitle'];
+const PUBSET=['app_name','phone','whatsapp','address','default_fee','privacy','terms'];
 // مسارات عامة (بدون تسجيل دخول): الكتالوج، الصور، التحقق من الكوبون
 export async function pub(env:Env,p:string,m:string,body:any):Promise<Response|null>{const db=env.DB;
 if(m==='GET'){
