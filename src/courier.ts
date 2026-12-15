@@ -1,5 +1,5 @@
 import type {Env,U} from './index.ts';
-const json=(d:unknown,s=200)=>new Response(JSON.stringify(d),{status:s,headers:{'content-type':'application/json'}});
+const json=(d:unknown,s=200)=>new Response(JSON.stringify(d),{status:s,headers:{'content-type':'application/json','cache-control':'no-store, max-age=0'}});
 const note=(db:D1Database,uid:string,t:string,b:string)=>db.prepare('INSERT INTO notifications(id,user_id,title,body) VALUES(?,?,?,?)').bind(crypto.randomUUID(),uid,t,b);
 const noteAdmins=(db:D1Database,t:string,b:string)=>db.prepare("INSERT INTO notifications(id,user_id,title,body) SELECT lower(hex(randomblob(16))),id,?,? FROM users WHERE role='admin'").bind(t,b);
 const PRE="('new','accepted','preparing','ready')"; // قبل الاستلام من المتجر
