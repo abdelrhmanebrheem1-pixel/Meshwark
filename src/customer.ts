@@ -1,6 +1,6 @@
 import type {Env,U} from './index.ts';
 import {restoreStock} from './options.ts';
-const json=(d:unknown,s=200)=>new Response(JSON.stringify(d),{status:s,headers:{'content-type':'application/json'}});
+const json=(d:unknown,s=200)=>new Response(JSON.stringify(d),{status:s,headers:{'content-type':'application/json','cache-control':'no-store, max-age=0'}});
 const note=(db:D1Database,uid:string,t:string,b:string)=>db.prepare('INSERT INTO notifications(id,user_id,title,body) VALUES(?,?,?,?)').bind(crypto.randomUUID(),uid,t,b);
 export async function customer(env:Env,u:U,p:string,m:string,body:any):Promise<Response|null>{
 const db=env.DB;
