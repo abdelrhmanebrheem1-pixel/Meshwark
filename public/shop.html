@@ -57,4 +57,11 @@ nav i{position:absolute;top:2px;inset-inline-start:calc(50% + 6px);background:va
  body.home-screen nav svg{width:19px;height:19px}
 }
 @media(min-width:601px) and (max-width:900px){body.home-screen .mh-hero-img{max-height:300px}body.home-screen .sc .im{height:95px}}
+
+/* Final hero fit: always show the complete banner within the phone width */
+html,body{max-width:100%;overflow-x:hidden}
+#v{width:100%;max-width:1100px;min-width:0;overflow-x:hidden;box-sizing:border-box}
+.mh-hero{display:block!important;width:100%!important;max-width:100%!important;height:auto!important;max-height:none!important;overflow:hidden!important;margin:4px 0 14px!important;padding:0!important;box-sizing:border-box!important}
+img.mh-hero-img{display:block!important;width:100%!important;max-width:100%!important;height:auto!important;max-height:none!important;object-fit:contain!important;object-position:center!important;margin:0 auto!important}
+@media(max-width:600px){.mh-hero{border-radius:12px!important;box-shadow:none!important;margin:2px 0 10px!important}img.mh-hero-img{width:100%!important;height:auto!important}}
 </style></head><body><header><img src="/logo.jpg" alt="مشوارك"><b>مشوارك</b><a href="#/cart" aria-label="السلة" id="hc"></a></header><main id="v"></main><nav id="nav"></nav><div id="toast"></div><script src="/shop.js"></script></body></html>
