@@ -1,6 +1,6 @@
 import type {Env,U} from './index.ts';
 import {itemsWithOptions} from './options.ts';
-const json=(d:unknown,s=200)=>new Response(JSON.stringify(d),{status:s,headers:{'content-type':'application/json'}});
+const json=(d:unknown,s=200)=>new Response(JSON.stringify(d),{status:s,headers:{'content-type':'application/json','cache-control':'no-store, max-age=0'}});
 
 // صلاحيات لوحة الإدارة: المدير الرئيسي permissions=NULL، والمدير الفرعي يملك قائمة صريحة.
 const PERM:Record<string,string>={
@@ -163,7 +163,10 @@ if(!g[2]){
 if(m==='GET'){const pg=Math.max(1,Number(url.searchParams.get('page'))||1);
 const q=`SELECT * FROM ${cfg.t}${scoped?' WHERE store_id=?':''} ORDER BY rowid DESC LIMIT 50 OFFSET ${(pg-1)*50}`;
 return json((await (scoped?db.prepare(q).bind(u.store_id):db.prepare(q)).all()).results);}
-if(m==='POST'){if(scoped)body.store_id=u.store_id;const cols=pick(body);if(!cols.length)return json({error:'invalid_input'},400);
+if(m==='POST'){if(scoped)body.store_id=u.store_id;
+if(g[1]==='stores'&&(body.commission_pct===undefined||body.commission_pct===null||body.commission_pct==='')){const d=await db.prepare("SELECT value FROM settings WHERE key='default_commission'").first<any>();if(d?.value!==undefined&&d.value!==''&&Number.isFinite(Number(d.value)))body.commission_pct=Number(d.value);}
+if(g[1]==='zones'&&(body.fee===undefined||body.fee===null||body.fee==='')){const d=await db.prepare("SELECT value FROM settings WHERE key='default_fee'").first<any>();if(d?.value!==undefined&&d.value!==''&&Number.isFinite(Number(d.value)))body.fee=Number(d.value);}
+const cols=pick(body);if(!cols.length)return json({error:'invalid_input'},400);
 const id=crypto.randomUUID();await db.prepare(`INSERT INTO ${cfg.t}(id,${cols.join(',')}) VALUES(?${',?'.repeat(cols.length)})`).bind(id,...cols.map(c=>body[c])).run();if(u.role==='admin')await audit(db,u,'create',g[1],id,body);return json({id},201);}}
 else{const w=scoped?' AND store_id=?':'',ex=scoped?[u.store_id]:[];
 if(m==='PUT'){delete body.id;if(scoped)delete body.store_id;const cols=pick(body);if(!cols.length)return json({error:'invalid_input'},400);
