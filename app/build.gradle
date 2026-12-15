@@ -1,0 +1,35 @@
+plugins { id 'com.android.application' }
+
+def signingStorePassword = System.getenv("UPLOAD_KEYSTORE_PASSWORD") ?: ""
+
+android {
+    namespace 'com.meshwark.app'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'com.meshwark.app'
+        minSdk 24
+        targetSdk 35
+        versionCode 1
+        versionName '1.0.0'
+    }
+    signingConfigs {
+        release {
+            if (System.getenv("UPLOAD_KEYSTORE_BASE64")) {
+                storeFile file("${rootDir}/upload-keystore.jks")
+                storePassword signingStorePassword
+                keyAlias 'meshwark_upload_v1'
+                keyPassword signingStorePassword
+            }
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled false
+            if (System.getenv("UPLOAD_KEYSTORE_BASE64")) signingConfig signingConfigs.release
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
