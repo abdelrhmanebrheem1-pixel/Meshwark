@@ -64,4 +64,50 @@ html,body{max-width:100%;overflow-x:hidden}
 .mh-hero{display:block!important;width:100%!important;max-width:100%!important;height:auto!important;max-height:none!important;overflow:hidden!important;margin:4px 0 14px!important;padding:0!important;box-sizing:border-box!important}
 img.mh-hero-img{display:block!important;width:100%!important;max-width:100%!important;height:auto!important;max-height:none!important;object-fit:contain!important;object-position:center!important;margin:0 auto!important}
 @media(max-width:600px){.mh-hero{border-radius:12px!important;box-shadow:none!important;margin:2px 0 10px!important}img.mh-hero-img{width:100%!important;height:auto!important}}
+
+/* Readable, balanced storefront typography and hero sizing */
+body{font-size:16px;line-height:1.65}
+header{min-height:62px;padding:10px 16px}
+header b{font-size:20px;line-height:1.4}
+#v{padding:16px}
+h1{font-size:27px;line-height:1.45}
+h2{font-size:22px;line-height:1.5;margin:20px 0 12px;font-weight:800}
+p{font-size:17px;line-height:1.8}
+.mut{font-size:15px;line-height:1.7}
+input,select,textarea{font-size:17px;min-height:50px;padding:12px 14px}
+.btn{font-size:17px;min-height:46px}
+.chip{font-size:15px;padding:9px 16px}
+.sc b{font-size:17px;line-height:1.5}
+.sc .mut{font-size:14px}
+.bd{font-size:12px;padding:3px 9px}
+.mh-hero{width:100%;height:clamp(180px,34vw,300px);margin:8px 0 16px;border-radius:16px;background:#fff;display:flex;align-items:center;justify-content:center;overflow:hidden}
+img.mh-hero-img{width:100%;height:100%;max-height:none;object-fit:contain;object-position:center;background:#fff}
+@media(max-width:600px){
+ body{font-size:16px;line-height:1.65;padding-bottom:76px}
+ header{height:60px;min-height:60px;padding:8px 13px}
+ header img{width:38px;height:38px}
+ header b{font-size:19px}
+ #v{padding:12px 14px 18px}
+ h1{font-size:25px}
+ h2{font-size:21px;line-height:1.45;margin:17px 0 10px}
+ p{font-size:16px}
+ .mh-hero{height:clamp(175px,48vw,245px);margin:6px 0 14px;border-radius:14px}
+ img.mh-hero-img{width:100%;height:100%;object-fit:contain}
+ #zn{font-size:17px!important;min-height:52px!important;padding:12px 14px!important}
+ #zi{font-size:14px!important;line-height:1.65!important;margin-top:8px!important}
+ #q{font-size:16px!important;min-height:50px!important;padding:12px 14px!important;margin:10px 0!important}
+ .chips{gap:8px;padding:5px 0 8px}
+ .chip{font-size:14px!important;padding:8px 14px!important}
+ #ct{font-size:21px!important;margin:14px 0 10px!important}
+ .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+ .sc{border-radius:14px}
+ .sc .im{height:105px!important}
+ .sc div.t{padding:9px 10px}
+ .sc b{font-size:15px!important;line-height:1.5!important}
+ .sc .mut{font-size:13px!important;line-height:1.55}
+ .sc .bd{font-size:11px!important}
+ nav a{font-size:13px;padding:8px 0}
+ nav svg{width:21px;height:21px}
+}
+@media(min-width:601px){.mh-hero{height:280px}}
 </style></head><body><header><img src="/logo.jpg" alt="مشوارك"><b>مشوارك</b><a href="#/cart" aria-label="السلة" id="hc"></a></header><main id="v"></main><nav id="nav"></nav><div id="toast"></div><script src="/shop.js"></script></body></html>
