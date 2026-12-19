@@ -26,9 +26,9 @@ export async function poultry(env:Env,u:U|null,p:string,m:string,b:any,url:URL,h
  if(!u)return null;
  if(p==='/api/market/farms'&&m==='POST'){
   if(!u||role(u)!=='farmer')return json({error:'forbidden'},403);
-  const name=clean(b.name,120),ph=clean(b.manager_phone,20),addr=clean(b.address,240),birds=Number(b.bird_count),weight=Number(b.avg_weight_kg),sale=clean(b.sale_date,10),housing=['ارضى','بطاريات'].includes(b.housing_type)?b.housing_type:'';
-  if(!name||!phone(ph)||!addr||!Number.isInteger(birds)||birds<1||birds>10000000||!(weight>0&&weight<20)||!housing||!date(sale)||!clean(b.breed,80))return json({error:'invalid_input'},400);
-  const fid=id();await db.prepare("INSERT INTO farms(id,owner_id,name,manager_phone,governorate,city,address,bird_count,avg_weight_kg,breed,housing_type,sale_date,asking_price_kg,notes,images_json) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)").bind(fid,u.id,name,ph,clean(b.governorate,80),clean(b.city,80),addr,birds,weight,clean(b.breed,80),housing,sale,Number(b.asking_price_kg)||null,clean(b.notes,1000),JSON.stringify(Array.isArray(b.images)?b.images.slice(0,8):[])).run();
+  const name=clean(b.name,120),ph=clean(b.manager_phone,20),addr=clean(b.address,240),birds=Number(b.bird_count),weight=Number(b.avg_weight_kg),area=Number(b.area_m2),sale=clean(b.sale_date,10),housing=['ارضى','بطاريات'].includes(b.housing_type)?b.housing_type:'';
+  if(!name||!phone(ph)||!addr||!Number.isInteger(birds)||birds<1||birds>10000000||!(weight>0&&weight<20)||!(area>0&&area<1000000)||!housing||!date(sale)||!clean(b.breed,80))return json({error:'invalid_input'},400);
+  const fid=id();await db.prepare("INSERT INTO farms(id,owner_id,name,manager_phone,governorate,city,address,bird_count,avg_weight_kg,breed,housing_type,sale_date,asking_price_kg,notes,images_json,area_m2) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)").bind(fid,u.id,name,ph,clean(b.governorate,80),clean(b.city,80),addr,birds,weight,clean(b.breed,80),housing,sale,Number(b.asking_price_kg)||null,clean(b.notes,1000),JSON.stringify(Array.isArray(b.images)?b.images.slice(0,8):[]),area).run();
   return json({ok:true,id:fid,status:'pending'},201);
  }
  if(p==='/api/market/farm-inquiries'&&m==='GET'){
@@ -97,8 +97,8 @@ export async function poultry(env:Env,u:U|null,p:string,m:string,b:any,url:URL,h
   if(!u||role(u)!=='farmer')return json({error:'forbidden'},403);
   const c=await db.prepare('SELECT c.* FROM farm_cycles c JOIN farms f ON f.id=c.farm_id WHERE c.id=? AND f.owner_id=?').bind(mt[1],u.id).first<any>();if(!c)return json({error:'not_found'},404);
   const logs=(await db.prepare('SELECT * FROM cycle_daily_logs WHERE cycle_id=? ORDER BY log_date').bind(mt[1]).all<any>()).results;
-  const last=logs.at(-1),first=logs[0],feed=logs.reduce((a:any,x:any)=>a+Number(x.feed_kg||0),0),gain=last&&first?Math.max(0,(Number(last.avg_weight_g)-Number(c.initial_weight_g))*Number(c.current_birds||c.initial_birds)/1000):0;
-  const vaccinations=(await db.prepare('SELECT * FROM cycle_vaccinations WHERE cycle_id=? ORDER BY scheduled_date').bind(mt[1]).all()).results;const diseases=(await db.prepare('SELECT * FROM cycle_diseases WHERE cycle_id=? ORDER BY reported_date DESC').bind(mt[1]).all()).results;return json({cycle:c,logs,vaccinations,diseases,fcr:gain>0?Math.round(feed/gain*100)/100:null,total_feed_kg:feed,total_water_liters:logs.reduce((a:any,x:any)=>a+Number(x.water_liters||0),0),last});
+  const last=logs.at(-1),first=logs[0],avgGrowth=last&&first&&Number(last.age_days)>Number(first.age_days)?Math.round((Number(last.avg_weight_g)-Number(first.avg_weight_g))/(Number(last.age_days)-Number(first.age_days))*10)/10:null,feed=logs.reduce((a:any,x:any)=>a+Number(x.feed_kg||0),0),gain=last&&first?Math.max(0,(Number(last.avg_weight_g)-Number(c.initial_weight_g))*Number(c.current_birds||c.initial_birds)/1000):0;
+  const vaccinations=(await db.prepare('SELECT * FROM cycle_vaccinations WHERE cycle_id=? ORDER BY scheduled_date').bind(mt[1]).all()).results;const diseases=(await db.prepare('SELECT * FROM cycle_diseases WHERE cycle_id=? ORDER BY reported_date DESC').bind(mt[1]).all()).results;return json({cycle:c,logs,vaccinations,diseases,avg_daily_growth_g:avgGrowth,fcr:gain>0?Math.round(feed/gain*100)/100:null,total_feed_kg:feed,total_water_liters:logs.reduce((a:any,x:any)=>a+Number(x.water_liters||0),0),last});
  }
  mt=p.match(/^\/api\/farm\/cycles\/([\w-]+)\/(vaccinations|diseases)$/);
  if(mt&&m==='POST'){
