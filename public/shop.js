@@ -21,12 +21,22 @@ const z0=localStorage.getItem('zone')||'';const[cats,bn,zs,st0,offers,settings]=
 const off=sid=>{const l=offers.filter(o=>o.store_id===sid||!o.store_id);return l.length?l.sort((a,b)=>(b.discount_pct||0)-(a.discount_pct||0))[0]:null};
 $('#v').innerHTML=`${bn.length?`<div class="bn">${bn.map(b=>`<a href="${esc(b.link||'#/')}">${im(b.image_url,'','🎉').replace('class="im "','class="im" style="height:150px;border-radius:16px"')}</a>`).join('')}</div>`:''}
 <h2>التوصيل إلى</h2><div class="card"><select id="zn"><option value="">اختر منطقتك</option>${zs.map(z=>`<option value="${esc(z.id)}">${esc(z.name)}${z.city?' - '+esc(z.city):''}</option>`).join('')}</select><div class="mut" id="zi" style="margin-top:6px"></div></div>
-<input id="q" placeholder="ابحث عن مطعم أو متجر…" style="margin:8px 0"><div class="chips"><button class="chip on" data-c="">الكل</button>${cats.map(c=>`<button class="chip cat-chip" data-c="${esc(c.id)}">${c.image_url?`<img src="${esc(c.image_url)}" alt="">`:''}<span>${esc(c.name)}</span></button>`).join('')}</div><h2 id="ct">المتجرات</h2><div class="grid" id="sl"></div>${footer}`;
-const zi=()=>{const z=zs.find(x=>x.id===$('#zn').value);$('#zi').textContent=z?`رسوم التوصيل ${fmt(z.fee)} لكل متجر — الحد الأدنى للطلب ${fmt(z.min_order)}`:'اختر المنطقة لعرض المتجرات التي تخدمك ورسوم التوصيل'};
-$('#zn').value=zs.some(z=>z.id===localStorage.getItem('zone'))?localStorage.getItem('zone'):'';$('#zn').onchange=e=>{localStorage.setItem('zone',e.target.value);zi();api('/stores'+(e.target.value?'?zone='+encodeURIComponent(e.target.value):'')).then(r=>{stores=r;draw()}).catch(x=>toast(x.message,1))};zi();
-const draw=()=>{const l=stores.filter(s=>(!cat||s.category_id===cat)&&(!q||(s.name+(s.description||'')).toLowerCase().includes(q)));
-$('#sl').innerHTML=l.length?l.map(s=>{const o=off(s.id);return`<a class="sc" href="#/store/${esc(s.id)}">${im(s.cover_url||s.logo_url,'','🏪')}<div class="t"><b>${esc(s.name)}</b><span class="mut">${esc(s.description||'')}</span><div style="margin-top:6px"><span class="bd ${s.open?'ok':'no'}">${s.open?'مفتوح':'مغلق'}</span> ${o?`<span class="bd o">${offerTxt(o)}</span>`:''}</div></div></a>`}).join(''):'<div class="card mut">'+($('#zn').value?'لا توجد متجرات تخدم هذه المنطقة':'لا توجد متجرات مطابقة')+'</div>'};
-$('#q').oninput=e=>{q=e.target.value.trim().toLowerCase();draw()};document.querySelectorAll('.chip').forEach(b=>b.onclick=()=>{cat=b.dataset.c;document.querySelectorAll('.chip').forEach(x=>x.classList.toggle('on',x===b));draw()});draw()}
+
+<h2 id="ct">الأقسام</h2>
+<div class="grid" id="category-grid"></div>${footer}
+const zi=()=>{const z=zs.find(x=>x.id===$('#zn').value);$('#zi').textContent=z?`رسوم التوصيل ${fmt(z.fee)} — الحد الأدنى للطلب ${fmt(z.min_order)}`:'اختر منطقتك لعرض رسوم التوصيل'};
+$('#zn').value=zs.some(z=>z.id===localStorage.getItem('zone'))?localStorage.getItem('zone'):'';
+$('#zn').onchange=()=>{localStorage.setItem('zone',$('#zn').value);zi()};
+zi();
+const grid=$('#category-grid');
+const availableCats=cats.filter(c=>stores.some(s=>s.category_id===c.id)||cats.length);
+grid.innerHTML=availableCats.length?availableCats.map((c,i)=>{
+ const target=stores.find(s=>s.category_id===c.id)||stores[0];
+ const icon=['🐔','🦆','🦃','🥚','🍗'][i%5];
+ return `<a class="sc" href="${target?'#/store/'+esc(target.id):'#'}">${im(c.image_url,'',icon)}<div class="t"><b>${esc(c.name)}</b><span class="mut">تصفح منتجات قسم ${esc(c.name)}</span><div style="margin-top:6px"><span class="bd ok">عرض المنتجات</span></div></div></a>`;
+}).join(''):'<div class="card mut">سيتم إضافة الأقسام قريباً</div>';
+}
+
 async function store(id){$('#v').innerHTML='<div class="mut" style="padding:30px;text-align:center">جارٍ التحميل…</div>';
 const[s,ps,offers,reviews]=await Promise.all([api('/stores/'+id),api('/stores/'+id+'/products'),api('/offers'),api('/stores/'+id+'/reviews').catch(()=>[])]);const o=offers.filter(x=>x.store_id===id)[0];const secs=[...new Set(ps.map(p=>p.section||''))];
 $('#v').innerHTML=`<div class="card" style="padding:0;overflow:hidden">${im(s.cover_url||s.logo_url,'','🏪').replace('class="im "','class="im" style="height:150px"')}<div style="padding:14px"><h1>${esc(s.name)}</h1><p class="mut" style="margin:0 0 8px">${esc(s.description||'')}</p><span class="bd ${s.open?'ok':'no'}">${s.open?'مفتوح الآن':'مغلق حالياً'}</span> ${s.reviews?`<span class="bd o">⭐ ${s.rating} (${s.reviews} تقييم)</span>`:'<span class="bd">لا تقييمات بعد</span>'} ${o?`<span class="bd o">${offerTxt(o)}</span>`:''}
