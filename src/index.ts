@@ -50,7 +50,7 @@ const id=crypto.randomUUID();await db.prepare("INSERT INTO users(id,role,name,ph
 return json({token:await sign(env,{id,role:'customer',store_id:null}),role:'customer'},201);}
 if(p==='/api/auth/login'&&m==='POST'){const u=await db.prepare('SELECT * FROM users WHERE phone=? AND active=1').bind(String(body.phone||'')).first<any>();
 if(!u||!await verify(String(body.password||''),u.password_hash))return json({error:'bad_credentials'},401);
-return json({token:await sign(env,{id:u.id,role:u.role,store_id:u.store_id}),role:u.role});}
+return json({token:await sign(env,{id:u.id,role:u.role,store_id:u.store_id,market_role:u.market_role||null}),role:u.market_role||u.role});}
 if(p==='/api/stores'&&m==='GET'){const zq=url.searchParams.get('zone');return json((await db.prepare('SELECT id,category_id,name,description,logo_url,cover_url,address,hours,open FROM stores WHERE active=1'+(zq?' AND (all_zones=1 OR id IN (SELECT store_id FROM store_zones WHERE zone_id=?))':'')).bind(...(zq?[zq]:[])).all()).results);}
 let g=p.match(/^\/api\/stores\/([\w-]+)\/products$/);
 if(g&&m==='GET')return json((await db.prepare('SELECT * FROM products WHERE store_id=? AND available=1 ORDER BY sort').bind(g[1]).all()).results);
