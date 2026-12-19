@@ -8,7 +8,7 @@
     "typecheck": "tsc --noEmit",
     "db:init": "wrangler d1 execute meshwark --file=db/schema.sql",
     "db:seed": "wrangler d1 execute meshwark --file=db/seed.sql",
-    "test": "node --experimental-strip-types test/run.mjs && node --experimental-strip-types test/run2.mjs && node --experimental-strip-types test/run3.mjs && node --experimental-strip-types test/run4.mjs && node --experimental-strip-types test/poultry.mjs",
+    "test": "node --experimental-strip-types test/run.mjs && node --experimental-strip-types test/run2.mjs && node --experimental-strip-types test/run3.mjs && node --experimental-strip-types test/run4.mjs && node --experimental-strip-types test/poultry.mjs && node test/poultry-ui-syntax.mjs",
     "test:e2e": "python3 test/e2e.py && python3 test/e2e_merchant.py && python3 test/e2e_courier.py",
     "db:migrate:local": "sh scripts/migrate.sh local",
     "db:migrate:remote": "sh scripts/migrate.sh remote"
