@@ -1,6 +1,6 @@
 import fs from 'node:fs';import {makeD1} from './d1shim.mjs';
 const mod=(await import('../src/index.ts')).default;
-const db=makeD1();for(const f of ['schema','002_schema','003_schema','004_schema','005_schema','006_schema','007_schema','seed'])db.exec(fs.readFileSync(`db/${f}.sql`,'utf8'));
+const db=makeD1();for(const f of ['schema','002_schema','003_schema','004_schema','005_schema','006_schema','007_schema','008_poultry_market','seed'])db.exec(fs.readFileSync(`db/${f}.sql`,'utf8'));
 const env={DB:db,JWT_SECRET:'x'.repeat(32),SETUP_KEY:'k',ADMIN_PASSWORD:'Admin12345'};
 let pass=0,fail=0;const ok=(n,c,x='')=>{c?pass++:fail++;console.log((c?'PASS ':'FAIL ')+n+(c?'':' '+JSON.stringify(x)))};
 const call=async(m,p,b,t,h={})=>{const r=await mod.fetch(new Request('http://x'+p,{method:m,headers:{'content-type':'application/json',...(t?{authorization:'Bearer '+t}:{}),...h},body:b?JSON.stringify(b):undefined}),env);const ct=r.headers.get('content-type')||'';return{s:r.status,d:ct.includes('json')?await r.json():await r.text(),ct}};
