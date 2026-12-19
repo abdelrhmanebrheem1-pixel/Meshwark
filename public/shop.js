@@ -21,7 +21,7 @@ localStorage.removeItem('zone');const[cats,bn,st0,offers,settings]=await Promise
 const off=sid=>{const l=offers.filter(o=>o.store_id===sid||!o.store_id);return l.length?l.sort((a,b)=>(b.discount_pct||0)-(a.discount_pct||0))[0]:null};
 $('#v').innerHTML=`${bn.length?`<div class="bn">${bn.map(b=>`<a href="${esc(b.link||'#/')}">${im(b.image_url,'','🎉').replace('class="im "','class="im" style="height:150px;border-radius:16px"')}</a>`).join('')}</div>`:''}
 <h2 id="ct">الأقسام</h2>
-<div class="grid" id="category-grid"></div>${footer}
+<div class="grid" id="category-grid"></div>${footer}`;
 const grid=$('#category-grid');
 const availableCats=cats.filter(c=>stores.some(s=>s.category_id===c.id)||cats.length);
 grid.innerHTML=availableCats.length?availableCats.map((c,i)=>{
