@@ -87,7 +87,7 @@ export async function poultry(env:Env,u:U|null,p:string,m:string,b:any,url:URL,h
   const c=await db.prepare('SELECT c.* FROM farm_cycles c JOIN farms f ON f.id=c.farm_id WHERE c.id=? AND f.owner_id=?').bind(mt[1],u.id).first<any>();if(!c)return json({error:'not_found'},404);
   const logs=(await db.prepare('SELECT * FROM cycle_daily_logs WHERE cycle_id=? ORDER BY log_date').bind(mt[1]).all<any>()).results;
   const last=logs.at(-1),first=logs[0],feed=logs.reduce((a:any,x:any)=>a+Number(x.feed_kg||0),0),gain=last&&first?Math.max(0,(Number(last.avg_weight_g)-Number(c.initial_weight_g))*Number(c.current_birds||c.initial_birds)/1000):0;
-  return json({cycle:c,logs,fcr:gain>0?Math.round(feed/gain*100)/100:null,total_feed_kg:feed,total_water_liters:logs.reduce((a:any,x:any)=>a+Number(x.water_liters||0),0),last});
+  const vaccinations=(await db.prepare('SELECT * FROM cycle_vaccinations WHERE cycle_id=? ORDER BY scheduled_date').bind(mt[1]).all()).results;const diseases=(await db.prepare('SELECT * FROM cycle_diseases WHERE cycle_id=? ORDER BY reported_date DESC').bind(mt[1]).all()).results;return json({cycle:c,logs,vaccinations,diseases,fcr:gain>0?Math.round(feed/gain*100)/100:null,total_feed_kg:feed,total_water_liters:logs.reduce((a:any,x:any)=>a+Number(x.water_liters||0),0),last});
  }
  mt=p.match(/^\/api\/farm\/cycles\/([\w-]+)\/(vaccinations|diseases)$/);
  if(mt&&m==='POST'){
