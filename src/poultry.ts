@@ -18,7 +18,7 @@ export async function poultry(env:Env,u:U|null,p:string,m:string,b:any,url:URL,h
  }
  if(p==='/api/market/farms'&&m==='GET'){
   const q=clean(url.searchParams.get('q'),80),gov=clean(url.searchParams.get('governorate'),80),breed=clean(url.searchParams.get('breed'),80);
-  let sql="SELECT f.id,f.name,f.governorate,f.city,f.address,f.bird_count,f.avg_weight_kg,f.breed,f.housing_type,f.sale_date,f.asking_price_kg,f.images_json,u.name owner_name FROM farms f JOIN users u ON u.id=f.owner_id WHERE f.status='approved' AND f.active=1";
+  let sql="SELECT f.id,f.name,f.governorate,f.city,f.address,f.bird_count,f.avg_weight_kg,f.breed,f.housing_type,f.sale_date,f.asking_price_kg,f.images_json,f.manager_phone,u.name owner_name FROM farms f JOIN users u ON u.id=f.owner_id WHERE f.status='approved' AND f.active=1";
   const args:any[]=[];if(q){sql+=' AND (f.name LIKE ? OR f.city LIKE ? OR f.governorate LIKE ?)';args.push('%'+q+'%','%'+q+'%','%'+q+'%');}if(gov){sql+=' AND f.governorate=?';args.push(gov);}if(breed){sql+=' AND f.breed=?';args.push(breed);}
   sql+=' ORDER BY f.sale_date IS NULL,f.sale_date ASC,f.created_at DESC LIMIT 100';
   return json((await db.prepare(sql).bind(...args).all()).results);
