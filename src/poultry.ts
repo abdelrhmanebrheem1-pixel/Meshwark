@@ -83,7 +83,13 @@ export async function poultry(env:Env,u:U|null,p:string,m:string,b:any,url:URL,h
   const c=await db.prepare('SELECT c.* FROM farm_cycles c JOIN farms f ON f.id=c.farm_id WHERE c.id=? AND f.owner_id=?').bind(mt[1],u.id).first<any>();if(!c)return json({error:'not_found'},404);
   const d=clean(b.log_date,10),age=Number(b.age_days),weight=Number(b.avg_weight_g),feed=Number(b.feed_kg)||0,water=Number(b.water_liters)||0;
   if(!date(d)||!Number.isInteger(age)||age<0||age>100||!(weight>0&&weight<10000)||feed<0||water<0)return json({error:'invalid_input'},400);
-  await db.prepare('INSERT INTO cycle_daily_logs(id,cycle_id,log_date,age_days,avg_weight_g,feed_kg,water_liters,light_hours,dark_hours,fan_hours,temperature_c,mortality_count,notes) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(cycle_id,log_date) DO UPDATE SET age_days=excluded.age_days,avg_weight_g=excluded.avg_weight_g,feed_kg=excluded.feed_kg,water_liters=excluded.water_liters,light_hours=excluded.light_hours,dark_hours=excluded.dark_hours,fan_hours=excluded.fan_hours,temperature_c=excluded.temperature_c,mortality_count=excluded.mortality_count,notes=excluded.notes').bind(id(),mt[1],d,age,weight,feed,water,Number(b.light_hours)||null,Number(b.dark_hours)||null,Number(b.fan_hours)||null,Number(b.temperature_c)||null,Math.max(0,Math.floor(Number(b.mortality_count)||0)),clean(b.notes,1000)).run();return json({ok:true});
+  const mortality=Math.max(0,Math.floor(Number(b.mortality_count)||0));
+  const previous=await db.prepare('SELECT mortality_count FROM cycle_daily_logs WHERE cycle_id=? AND log_date=?').bind(mt[1],d).first<any>();
+  const delta=mortality-Number(previous?.mortality_count||0);
+  await db.batch([
+   db.prepare('INSERT INTO cycle_daily_logs(id,cycle_id,log_date,age_days,avg_weight_g,feed_kg,water_liters,light_hours,dark_hours,fan_hours,temperature_c,mortality_count,notes) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(cycle_id,log_date) DO UPDATE SET age_days=excluded.age_days,avg_weight_g=excluded.avg_weight_g,feed_kg=excluded.feed_kg,water_liters=excluded.water_liters,light_hours=excluded.light_hours,dark_hours=excluded.dark_hours,fan_hours=excluded.fan_hours,temperature_c=excluded.temperature_c,mortality_count=excluded.mortality_count,notes=excluded.notes').bind(id(),mt[1],d,age,weight,feed,water,Number(b.light_hours)||null,Number(b.dark_hours)||null,Number(b.fan_hours)||null,Number(b.temperature_c)||null,mortality,clean(b.notes,1000)),
+   db.prepare('UPDATE farm_cycles SET current_birds=MAX(0,COALESCE(current_birds,initial_birds)-?) WHERE id=?').bind(delta,mt[1])
+  ]);return json({ok:true});
  }
  mt=p.match(/^\/api\/farm\/cycles\/([\w-]+)\/summary$/);
  if(mt&&m==='GET'){
