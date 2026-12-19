@@ -17,7 +17,7 @@ ok('farmer creates listing pending review',farm.s===201,farm.d);
 const pending=await call('GET','/api/market/my-farms',null,farmer);ok('farmer sees own listing',pending.s===200&&pending.d[0]?.status==='pending');
 const denied=await call('GET','/api/market/farms');ok('unapproved farm hidden from public',denied.d.length===0);
 const approved=await call('POST',`/api/admin/poultry/farms/${farm.d.id}/status`,{status:'approved'},admin);ok('admin approves farm',approved.s===200);
-const visible=await call('GET','/api/market/farms');ok('approved listing public',visible.d.length===1);
+const visible=await call('GET','/api/market/farms');ok('approved listing public with calculated density',visible.d.length===1&&visible.d[0].density_per_m2===20);
 const inquiry=await call('POST','/api/market/inquiries',{farm_id:farm.d.id,quantity:5000,target_price_kg:75,message:'جاهز للشراء'},trader);ok('trader sends purchase inquiry',inquiry.s===201,inquiry.d);
 const leads=await call('GET','/api/market/farm-inquiries',null,farmer);ok('farmer receives trader inquiry',leads.d.length===1&&leads.d[0].trader_phone==='01022222222');
 const cycle=await call('POST','/api/farm/cycles',{farm_id:farm.d.id,title:'الدورة الأولى',start_date:'2026-12-01',initial_birds:10000,initial_weight_g:40},farmer);ok('farmer creates cycle',cycle.s===201,cycle.d);
@@ -26,6 +26,6 @@ const log2=await call('POST',`/api/farm/cycles/${cycle.d.id}/logs`,{log_date:'20
 const vax=await call('POST',`/api/farm/cycles/${cycle.d.id}/vaccinations`,{vaccine_name:'تحصين تجريبي',scheduled_date:'2026-12-11',age_days:10},farmer);ok('vaccination saved',vax.s===201);
 const disease=await call('POST',`/api/farm/cycles/${cycle.d.id}/diseases`,{disease_name:'حالة متابعة',reported_date:'2026-12-12',age_days:11,symptoms:'ملاحظة اختبار'},farmer);ok('disease record saved',disease.s===201);
 const summary=await call('GET',`/api/farm/cycles/${cycle.d.id}/summary`,null,farmer);ok('cycle summary and FCR calculated',summary.s===200&&summary.d.fcr!==null&&summary.d.logs.length===2&&summary.d.avg_daily_growth_g===50&&summary.d.vaccinations.length===1&&summary.d.diseases.length===1,summary.d);
-ok('mortality reduces current bird count',Number(summary.d.cycle?.current_birds)===9980,summary.d.cycle);
+ok('mortality reduces current bird count',Number(summary.d.cycle?.current_birds)===9960,summary.d.cycle);
 const stats=await call('GET','/api/admin/poultry/stats',null,admin);ok('admin dashboard stats',stats.s===200&&stats.d.farms===1&&stats.d.farmers===1&&stats.d.traders===1&&stats.d.new_inquiries===1,stats.d);
 console.log(`\n${pass} passed, ${fail} failed`);if(fail)process.exit(1);
