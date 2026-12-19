@@ -30,6 +30,10 @@ export async function poultry(env:Env,u:U|null,p:string,m:string,b:any,url:URL,h
   const fid=id();await db.prepare("INSERT INTO farms(id,owner_id,name,manager_phone,governorate,city,address,bird_count,avg_weight_kg,breed,housing_type,sale_date,asking_price_kg,notes,images_json) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)").bind(fid,u.id,name,ph,clean(b.governorate,80),clean(b.city,80),addr,birds,weight,clean(b.breed,80),housing,sale,Number(b.asking_price_kg)||null,clean(b.notes,1000),JSON.stringify(Array.isArray(b.images)?b.images.slice(0,8):[])).run();
   return json({ok:true,id:fid,status:'pending'},201);
  }
+ if(p==='/api/market/farm-inquiries'&&m==='GET'){
+  if(!u||role(u)!=='farmer')return json({error:'forbidden'},403);
+  return json((await db.prepare('SELECT i.*,f.name farm_name,u.name trader_name,u.phone trader_phone FROM market_inquiries i JOIN farms f ON f.id=i.farm_id JOIN users u ON u.id=i.trader_id WHERE f.owner_id=? ORDER BY i.created_at DESC').bind(u.id).all()).results);
+ }
  if(p==='/api/market/my-farms'&&m==='GET'){
   if(!u||role(u)!=='farmer')return json({error:'forbidden'},403);
   return json((await db.prepare('SELECT * FROM farms WHERE owner_id=? ORDER BY created_at DESC').bind(u.id).all()).results);
