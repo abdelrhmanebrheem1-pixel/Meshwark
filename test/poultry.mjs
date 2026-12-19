@@ -12,7 +12,7 @@ const reg=async(role,name,phone)=>call('POST','/api/market/register',{role,name,
 const fr=await reg('farmer','صاحب المزرعة','01011111111');ok('farmer registration',fr.s===201,fr.d);
 const tr=await reg('trader','تاجر دواجن','01022222222');ok('trader registration',tr.s===201,tr.d);
 const farmer=fr.d.token,trader=tr.d.token;
-const farm=await call('POST','/api/market/farms',{name:'مزرعة الاختبار',manager_phone:'01033333333',governorate:'الدقهلية',city:'المنزلة',address:'طريق المزرعة',bird_count:10000,avg_weight_kg:1.8,breed:'أبيض',housing_type:'ارضى',sale_date:'2027-01-15'},farmer);
+const farm=await call('POST','/api/market/farms',{name:'مزرعة الاختبار',manager_phone:'01033333333',governorate:'الدقهلية',city:'المنزلة',address:'طريق المزرعة',bird_count:10000,avg_weight_kg:1.8,area_m2:500,breed:'أبيض',housing_type:'ارضى',sale_date:'2027-01-15'},farmer);
 ok('farmer creates listing pending review',farm.s===201,farm.d);
 const pending=await call('GET','/api/market/my-farms',null,farmer);ok('farmer sees own listing',pending.s===200&&pending.d[0]?.status==='pending');
 const denied=await call('GET','/api/market/farms');ok('unapproved farm hidden from public',denied.d.length===0);
@@ -22,9 +22,9 @@ const inquiry=await call('POST','/api/market/inquiries',{farm_id:farm.d.id,quant
 const leads=await call('GET','/api/market/farm-inquiries',null,farmer);ok('farmer receives trader inquiry',leads.d.length===1&&leads.d[0].trader_phone==='01022222222');
 const cycle=await call('POST','/api/farm/cycles',{farm_id:farm.d.id,title:'الدورة الأولى',start_date:'2026-12-01',initial_birds:10000,initial_weight_g:40},farmer);ok('farmer creates cycle',cycle.s===201,cycle.d);
 const log=await call('POST',`/api/farm/cycles/${cycle.d.id}/logs`,{log_date:'2026-12-10',age_days:9,avg_weight_g:250,feed_kg:300,water_liters:500,light_hours:20,dark_hours:4,fan_hours:5,temperature_c:29,mortality_count:20},farmer);ok('daily cycle log saved',log.s===200);
-const vax=await call('POST',`/api/farm/cycles/${cycle.d.id}/vaccinations`,{vaccine_name:'تحصين تجريبي',scheduled_date:'2026-12-11',age_days:10},farmer);ok('vaccination saved',vax.s===201);
+const log2=await call('POST',`/api/farm/cycles/${cycle.d.id}/logs`,{log_date:'2026-12-11',age_days:10,avg_weight_g:300,feed_kg:350,water_liters:550,mortality_count:20},farmer);ok('second daily log saved',log2.s===200);\nconst vax=await call('POST',`/api/farm/cycles/${cycle.d.id}/vaccinations`,{vaccine_name:'تحصين تجريبي',scheduled_date:'2026-12-11',age_days:10},farmer);ok('vaccination saved',vax.s===201);
 const disease=await call('POST',`/api/farm/cycles/${cycle.d.id}/diseases`,{disease_name:'حالة متابعة',reported_date:'2026-12-12',age_days:11,symptoms:'ملاحظة اختبار'},farmer);ok('disease record saved',disease.s===201);
-const summary=await call('GET',`/api/farm/cycles/${cycle.d.id}/summary`,null,farmer);ok('cycle summary and FCR calculated',summary.s===200&&summary.d.fcr!==null&&summary.d.logs.length===1&&summary.d.vaccinations.length===1&&summary.d.diseases.length===1,summary.d);
+const summary=await call('GET',`/api/farm/cycles/${cycle.d.id}/summary`,null,farmer);ok('cycle summary and FCR calculated',summary.s===200&&summary.d.fcr!==null&&summary.d.logs.length===2&&summary.d.avg_daily_growth_g===50&&summary.d.vaccinations.length===1&&summary.d.diseases.length===1,summary.d);
 ok('mortality reduces current bird count',Number(summary.d.cycle?.current_birds)===9980,summary.d.cycle);
 const stats=await call('GET','/api/admin/poultry/stats',null,admin);ok('admin dashboard stats',stats.s===200&&stats.d.farms===1&&stats.d.farmers===1&&stats.d.traders===1&&stats.d.new_inquiries===1,stats.d);
 console.log(`\n${pass} passed, ${fail} failed`);if(fail)process.exit(1);
