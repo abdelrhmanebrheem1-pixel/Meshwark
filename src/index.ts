@@ -3,9 +3,10 @@ import {customer} from './customer.ts';
 import {pub,extra} from './extra.ts';
 import {resolveOptions,restoreStock} from './options.ts';
 import {courier} from './courier.ts';
+import {poultry} from './poultry.ts';
 const AR:Record<string,string>={accepted:'تم قبول الطلب',preparing:'قيد التجهيز',ready:'جاهز للاستلام',with_courier:'مع المندوب',on_way:'في الطريق إليك',delivered:'تم التسليم',cancelled:'تم الإلغاء'};
 export interface Env{DB:D1Database;JWT_SECRET:string;SETUP_KEY:string;ADMIN_PASSWORD:string}
-export type U={id:string;role:string;store_id:string|null};
+export type U={id:string;role:string;store_id:string|null;market_role?:string|null};
 const enc=new TextEncoder();
 const hex=(b:ArrayBuffer)=>[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');
 const b64=(s:string)=>btoa(s).replace(/=/g,'').replace(/\+/g,'-').replace(/\//g,'_');
@@ -14,7 +15,7 @@ async function pbkdf2(p:string,salt:string){const k=await crypto.subtle.importKe
 async function hash(p:string){const s=crypto.randomUUID();return s+':'+await pbkdf2(p,s);}
 async function verify(p:string,h:string){const[s,x]=h.split(':');return (await pbkdf2(p,s))===x;}
 async function sign(env:Env,u:U){const body=b64(JSON.stringify({...u,exp:Date.now()+864e5}));const k=await crypto.subtle.importKey('raw',enc.encode(env.JWT_SECRET),{name:'HMAC',hash:'SHA-256'},false,['sign']);return body+'.'+hex(await crypto.subtle.sign('HMAC',k,enc.encode(body)));}
-async function auth(env:Env,r:Request):Promise<U|null>{const t=(r.headers.get('authorization')||'').replace('Bearer ','');const[body,sig]=t.split('.');if(!body||!sig)return null;const k=await crypto.subtle.importKey('raw',enc.encode(env.JWT_SECRET),{name:'HMAC',hash:'SHA-256'},false,['sign']);if(hex(await crypto.subtle.sign('HMAC',k,enc.encode(body)))!==sig)return null;try{const p=JSON.parse(atob(body.replace(/-/g,'+').replace(/_/g,'/')));if(!(p.exp>Date.now()))return null;const current=await env.DB.prepare('SELECT role,store_id,active FROM users WHERE id=?').bind(p.id).first<any>();if(!current||!current.active||current.role!==p.role)return null;return {...p,role:current.role,store_id:current.store_id};}catch{return null;}}
+async function auth(env:Env,r:Request):Promise<U|null>{const t=(r.headers.get('authorization')||'').replace('Bearer ','');const[body,sig]=t.split('.');if(!body||!sig)return null;const k=await crypto.subtle.importKey('raw',enc.encode(env.JWT_SECRET),{name:'HMAC',hash:'SHA-256'},false,['sign']);if(hex(await crypto.subtle.sign('HMAC',k,enc.encode(body)))!==sig)return null;try{const p=JSON.parse(atob(body.replace(/-/g,'+').replace(/_/g,'/')));if(!(p.exp>Date.now()))return null;const current=await env.DB.prepare('SELECT role,store_id,market_role,active FROM users WHERE id=?').bind(p.id).first<any>();if(!current||!current.active||current.role!==p.role)return null;return {...p,role:current.role,store_id:current.store_id,market_role:current.market_role||null};}catch{return null;}}
 const FLOW:Record<string,{to:string;roles:string[]}[]>={
 new:[{to:'accepted',roles:['admin','merchant']},{to:'cancelled',roles:['admin','merchant']}],
 accepted:[{to:'preparing',roles:['admin','merchant']},{to:'cancelled',roles:['admin']}],
@@ -27,6 +28,7 @@ const url=new URL(r.url),p=url.pathname,m=r.method,db=env.DB;
 try{
 if(!p.startsWith('/api/'))return json({error:'not_found'},404);
 const body=m==='GET'?{}:await r.json().catch(()=>({})) as any;
+const market=await poultry(env,null,p,m,body,url,hash, u=>sign(env,u));if(market)return market;
 if(p==='/api/admin/login'&&m==='POST'){
 const supplied=String(body.password||''),configured=String(env.ADMIN_PASSWORD||'');
 if(!configured||supplied.length<1||supplied!==configured)return json({error:'bad_credentials'},401);
@@ -89,7 +91,8 @@ if(cpn)st.push(db.prepare('UPDATE coupons SET used=used+1 WHERE id=?').bind(cpn.
 try{await db.batch(st);}catch(e:any){const msg=String(e?.message||e);if(msg.includes('out_of_stock'))return json({error:'out_of_stock'},409);if(msg.includes('coupon_exhausted'))return json({error:'bad_coupon'},409);throw e;}
 return json({checkoutId:cid,orders:out},201);}
 {const x=await pub(env,p,m,body);if(x)return x;}
-const u=await auth(env,r);if(!u)return json({error:'unauthorized'},401);
+const u=await auth(env,r);if(!u){const market=await poultry(env,null,p,m,body,url,hash, x=>sign(env,x));if(market)return market;return json({error:'unauthorized'},401);}
+{const market=await poultry(env,u,p,m,body,url,hash,x=>sign(env,x));if(market)return market;}
 {const c=await customer(env,u,p,m,body);if(c)return c;}
 {const x=await extra(env,u,p,m,body,url);if(x)return x;}
 {const x=await courier(env,u,p,m,body,url);if(x)return x;}
