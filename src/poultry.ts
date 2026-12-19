@@ -23,7 +23,7 @@ export async function poultry(env:Env,u:U|null,p:string,m:string,b:any,url:URL,h
   sql+=' ORDER BY f.sale_date IS NULL,f.sale_date ASC,f.created_at DESC LIMIT 100';
   return json((await db.prepare(sql).bind(...args).all()).results);
  }
- if(p==='/api/market/farms'&&m==='POST'){
+ if(!u)return null;\n if(p==='/api/market/farms'&&m==='POST'){
   if(!u||role(u)!=='farmer')return json({error:'forbidden'},403);
   const name=clean(b.name,120),ph=clean(b.manager_phone,20),addr=clean(b.address,240),birds=Number(b.bird_count),weight=Number(b.avg_weight_kg),sale=clean(b.sale_date,10),housing=['ارضى','بطاريات'].includes(b.housing_type)?b.housing_type:'';
   if(!name||!phone(ph)||!addr||!Number.isInteger(birds)||birds<1||birds>10000000||!(weight>0&&weight<20)||!housing||!date(sale)||!clean(b.breed,80))return json({error:'invalid_input'},400);
