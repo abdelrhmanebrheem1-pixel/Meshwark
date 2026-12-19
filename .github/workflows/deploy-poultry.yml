@@ -3,6 +3,7 @@ name: Deploy Poultry Exchange to Cloudflare
 on:
   push:
     branches:
+      - main
       - poultry-exchange
     paths:
       - "src/**"
@@ -18,10 +19,10 @@ jobs:
   deploy:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout poultry exchange
+      - name: Checkout deployed branch
         uses: actions/checkout@v4
         with:
-          ref: poultry-exchange
+          ref: ${{ github.ref_name }}
       - name: Setup Node
         uses: actions/setup-node@v4
         with:
@@ -37,5 +38,5 @@ jobs:
         uses: cloudflare/wrangler-action@v3
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          accountId: c83f3e09d757e8c779064968d21e4c92
           command: deploy
