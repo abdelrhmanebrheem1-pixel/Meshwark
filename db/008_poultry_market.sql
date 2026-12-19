@@ -98,3 +98,5 @@ CREATE TABLE farm_favorites (
  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
  PRIMARY KEY(trader_id,farm_id)
 );
+
+ALTER TABLE farms ADD COLUMN area_m2 REAL;
