@@ -5,7 +5,7 @@ import {resolveOptions,restoreStock} from './options.ts';
 import {courier} from './courier.ts';
 import {poultry} from './poultry.ts';
 const AR:Record<string,string>={accepted:'تم قبول الطلب',preparing:'قيد التجهيز',ready:'جاهز للاستلام',with_courier:'مع المندوب',on_way:'في الطريق إليك',delivered:'تم التسليم',cancelled:'تم الإلغاء'};
-export interface Env{DB:D1Database;JWT_SECRET:string;SETUP_KEY:string;ADMIN_PASSWORD:string}
+export interface Env{DB:D1Database;ASSETS:Fetcher;JWT_SECRET:string;SETUP_KEY:string;ADMIN_PASSWORD:string}
 export type U={id:string;role:string;store_id:string|null;market_role?:string|null};
 const enc=new TextEncoder();
 const hex=(b:ArrayBuffer)=>[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');
@@ -26,7 +26,7 @@ on_way:[{to:'delivered',roles:['admin','courier']}]};
 export default{async fetch(r:Request,env:Env):Promise<Response>{
 const url=new URL(r.url),p=url.pathname,m=r.method,db=env.DB;
 try{
-if(!p.startsWith('/api/'))return json({error:'not_found'},404);
+if(!p.startsWith('/api/'))return env.ASSETS.fetch(r);
 const body=m==='GET'?{}:await r.json().catch(()=>({})) as any;
 const market=await poultry(env,null,p,m,body,url,hash, u=>sign(env,u));if(market)return market;
 if(p==='/api/admin/login'&&m==='POST'){
