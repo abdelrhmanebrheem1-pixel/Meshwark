@@ -1,8 +1,6 @@
 name: Deploy Poultry Exchange to Cloudflare
 
 on:
-  push:
-    branches: [poultry-exchange]
   workflow_dispatch:
 
 permissions:
